@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dynamic Interactive Room</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    user-select: none;
+}
+
+body {
+    overflow: hidden;
+    height: 100vh;
+    position: relative;
+}
+
+.background {
+    width: 100vw;
+    height: 100vh;
+    background: url('/images/room/Room-D.jpeg') no-repeat center center;
+    background-size: contain;
+}
+
+.toggle-room {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 90px;
+    height: 45px;
+    background: #000;
+    border-radius: 50px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    padding: 5px;
+    transition: 0.4s;
+    z-index: 100;
+}
+
+.slider-room {
+    width: 35px;
+    height: 35px;
+    background: #333;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    transition: 0.4s ease;
+}
+
+.image-section {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 100%;
+    height: 100vh;
+    pointer-events: none;
+}
+
+.image-block {
+    position: absolute;
+    border-radius: 0px;
+    overflow: hidden;
+    transition: transform 0.3s ease;
+    pointer-events: auto;
+}
+
+.image-block:hover {
+    transform: scale(1.05);
+}
+
+.image-block img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.image-block .label {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 5px;
+    text-align: center;
+    font-weight: bold;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+}
+
+#video-overlay {
+    position: fixed;
+    inset: 0;
+    backdrop-filter: blur(14px);
+    background: rgba(0,0,0,0.55);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: 0.35s ease;
+    z-index: 5000;
+}
+
+#video-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+#cassette-player {
+    width: 70vw;
+    height: 75vh;
+    object-fit: contain;
+    border-radius: 16px;
+    box-shadow: 0 0 40px rgba(0,0,0,0.6);
+    transform: scale(0.9);
+    transition: 0.35s ease;
+}
+
+#video-overlay.active #cassette-player {
+    transform: scale(1);
+}
+
+/* Computer Modal Styles */
+#computer-modal {
+    position: fixed;
+    inset: 0;
+    backdrop-filter: blur(14px);
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: 0.35s ease;
+    z-index: 5000;
+}
+
+#computer-modal.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+#computer-modal img {
+    object-fit: contain;
+    transform: scale(0.9);
+    transition: 0.35s ease;
+    position: relative;
+}
+
+#computer-modal.active img {
+    transform: scale(1);
+}
+
+/* Folder Container Styles (Minimal) */
+.folder-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    display: none;
+}
+
+#computer-modal.active .folder-container {
+    display: block;
+}
+
+/* Game Modal Styles */
+#game-modal {
+    position: fixed;
+    inset: 0;
+    backdrop-filter: blur(14px);
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: 0.35s ease;
+    z-index: 5000;
+}
+
+#game-modal.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.game-modal-content {
+    background: #222;
+    padding: 20px;
+    border-radius: 12px;
+    width: 80%;
+    max-width: 600px;
+    color: white;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+}
+
+.game-selection {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.game-option {
+    background: #333;
+    padding: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.game-option:hover {
+    background: #444;
+}
+
+.difficulty-selection {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.difficulty-option {
+    background: #333;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.difficulty-option:hover {
+    background: #444;
+}
+
+#game-canvas {
+    background: #111;
+    border-radius: 8px;
+    margin-top: 15px;
+    display: none;
+}
+
+.close-game-btn {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    font-size: 24px;
+    cursor: pointer;
+    color: white;
+    background: none;
+    border: none;
+}
+
+/* Timeline Modal Styles */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.8);
+  overflow: auto;
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-content {
+  background-color: #ffffff;
+  margin: 5% auto;
+  padding: 25px;
+  border-radius: 12px;
+  width: 85%;
+  max-width: 700px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  position: relative;
+  animation: slideIn 0.4s ease-in-out;
+}
+
+@keyframes slideIn {
+  from { transform: translateY(-50px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.close-btn {
+  position: absolute;
+  right: 20px;
+  top: 15px;
+  font-size: 28px;
+  font-weight: bold;
+  cursor: pointer;
+  color: #777;
+  transition: color 0.2s;
+}
+
+.close-btn:hover {
+  color: #000;
+}
+
+.modal-header {
+  text-align: center;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #eee;
+}
+
+.modal-header h2 {
+  color: #333;
+  font-size: 24px;
+  margin-bottom: 5px;
+}
+
+.timeline {
+  position: relative;
+  padding-left: 60px;
+  margin-top: 10px;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 20px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #dfe6e9;
+}
+
+.timeline-entry {
+  position: relative;
+  margin-bottom: 30px;
+  padding-left: 20px;
+}
+
+.timeline-date {
+  position: relative;
+  left: -120px;
+  height: 0px;
+  width: 70px;
+  text-align: right;
+  font-weight: 600;
+  color: #555;
+  font-size: 14px;
+}
+
+.timeline-marker {
+  position: absolute;
+  left: -27px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow: 0 0 0 2px #dfe6e9;
+  z-index: 1;
+}
+
+.timeline-marker.positive {
+  background: #2ecc71;
+  box-shadow: 0 0 0 2px #2ecc71;
+}
+
+.timeline-marker.negative {
+  background: #e74c3c;
+  box-shadow: 0 0 0 2px #e74c3c;
+}
+
+.timeline-marker.neutral {
+  background: #f39c12;
+  box-shadow: 0 0 0 2px #f39c12;
+}
+
+.timeline-content {
+  background: #f9f9f9;
+  padding: 15px;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.timeline-content:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12);
+}
+
+.timeline-type {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.positive .timeline-type {
+  background: #2ecc71;
+  color: white;
+}
+
+.negative .timeline-type {
+  background: #e74c3c;
+  color: white;
+}
+
+.neutral .timeline-type {
+  background: #f39c12;
+  color: white;
+}
+
+.timeline-title {
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 5px;
+  font-size: 16px;
+}
+
+.timeline-meta {
+  font-size: 13px;
+  color: #777;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.timeline-meta::before {
+  content: '👤';
+  font-size: 12px;
+}
+
+/* Portrait Modal Styles */
+#portrait-modal {
+    position: fixed;
+    inset: 0;
+    backdrop-filter: blur(14px);
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: 0.35s ease;
+    z-index: 6000;
+}
+
+#portrait-modal.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+#portrait-modal img {
+    max-width: 80vw;
+    max-height: 80vh;
+    object-fit: contain;
+    border-radius: 8px;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+}
+</style>
+</head>
+<body>
+
+<div class="background" id="bg"></div>
+
+<!-- Toggle for Room Theme -->
+<div class="toggle-room" onclick="toggleRoom()" id="toggle-room">
+    <div class="slider-room" id="slider-room">☀️</div>
+</div>
+
+<!-- Image Section -->
+<div class="image-section" id="image-section">
+    <!-- Custom Image Blocks -->
+    <div class="image-block" id="image1" style="height: 14vh; top: 30%; left: 55%;" onclick="openPortraitModal()">
+        <img src="/images/portrait/Portrait-D.png" id="img1-day" class="day-image">
+        <img src="/images/portrait/Portrait-N.png" id="img1-night" class="night-image" style="display: none;">
+        <div class="label">Painting</div>
+    </div>
+
+    <div class="image-block" id="image2" style="height: 7.4vh; top: 90.7%; left: 10.7%;">
+        <img src="/images/boxes/box1-D-removebg-preview.png" id="img2-day" class="day-image">
+        <img src="/images/boxes/box1-N-removebg-preview.png" id="img2-night" class="night-image" style="display: none;">
+        <div class="label">Box</div>
+    </div>
+
+    <div class="image-block" id="image3" style="height: 9.5vh; top: 40%; left: 10%;">
+        <img src="/images/boxes/box2-D-removebg-preview.png" id="img3-day" class="day-image">
+        <img src="/images/boxes/box2-N-removebg-preview.png" id="img3-night" class="night-image" style="display: none;">
+        <div class="label">Box</div>
+    </div>
+
+    <div class="image-block" id="image4" style="height: 9.5vh; top: 88.5%; left: 31.7%;">
+        <img src="/images/boxes/box3-D-removebg-preview.png" id="img4-day" class="day-image">
+        <img src="/images/boxes/box3-N-removebg-preview.png" id="img4-night" class="night-image" style="display: none;">
+        <div class="label">Box</div>
+    </div>
+
+    <div class="image-block" id="image5" style="height: 9vh; top: 77.5%; left: 31.7%;">
+        <img src="/images/books/books1.png" id="img5-day" class="day-image">
+        <img src="/images/books/books1-N.png" id="img5-night" class="night-image" style="display: none;">
+        <div class="label">Book</div>
+    </div>
+
+    <div class="image-block" id="image6" style="height: 9vh; top: 65%; left: 10.8%;">
+        <img src="/images/books/books2.png" id="img6-day" class="day-image">
+        <img src="/images/books/books2-N.png" id="img6-night" class="night-image" style="display: none;">
+        <div class="label">Book</div>
+    </div>
+
+    <div class="image-block" id="image7" style="height: 9vh; top: 53%; left: 10.8%;">
+        <img src="/images/books/books3.png" id="img7-day" class="day-image">
+        <img src="/images/books/books3-N.png" id="img7-night" class="night-image" style="display: none;">
+        <div class="label">Book</div>
+    </div>
+
+    <!-- Computer Block -->
+    <div class="image-block" id="image8" style="height: 23vh; top: 52%; left: 46.5%;">
+        <img src="/images/computer/computer_D-removebg-preview.png" id="img8-day" class="day-image">
+        <img src="/images/computer/desktop_N-removebg-preview.png" id="img8-night" class="night-image" style="display: none;">
+        <div class="label">Computer</div>
+    </div>
+
+    <!-- Dustbin Blocks -->
+    <div class="image-block" id="image9" style="height: 20vh; top: 80%; left: 23%;">
+        <img src="/images/dustbin/dust1-D-removebg-preview.png" id="img9-day" class="day-image">
+        <img src="/images/dustbin/dust1-N-removebg-preview.png" id="img9-night" class="night-image" style="display: none;">
+        <div class="label">Dustbin</div>
+    </div>
+
+    <div class="image-block" id="image95" style="height: 29vh; top: 71%; left: 22%;">
+        <img src="/images/dustbin/dust1-D-Open.png" id="img95-day" class="day-image">
+        <img src="/images/dustbin/dust1-N-Open.png" id="img95-night" class="night-image" style="display: none;">
+        <div class="label">Dustbin</div>
+    </div>
+
+    <!-- Printer Blocks -->
+    <div class="image-block" id="image13printer" style="height: 12vh; top: 63%; left: 31.5%;">
+        <img src="/images/printer/printer-D-removebg-preview.png" id="img13-day" class="day-image">
+        <img src="/images/printer/printer-N-removebg-preview.png" id="img13-night" class="night-image" style="display: none;">
+        <div class="label">Printer</div>
+    </div>
+
+    <div class="image-block" id="image135" style="height: 12vh; top: 63%; left: 31.5%;">
+        <img src="/images/printer/printer-D-O.png" id="img135-day" class="day-image">
+        <img src="/images/printer/printer-N-O.png" id="img135-night" class="night-image" style="display: none;">
+        <div class="label">Printer</div>
+    </div>
+
+    <!-- Telephone Blocks -->
+    <div class="image-block" id="image16" style="height: 8.7vh; top: 77.2%; left: 11%;">
+        <img src="/images/telephone/Telephone-D.png" id="img16-day" class="day-image">
+        <img src="/images/telephone/Telephone-N.png" id="img16-night" class="night-image" style="display: none;">
+        <div class="label">Telephone</div>
+    </div>
+
+    <div class="image-block" id="image165" style="height: 10vh; top: 76%; left: 11%;">
+        <img src="/images/telephone/Telephone-O-D-removebg-preview.png" id="img165-day" class="day-image">
+        <img src="/images/telephone/Telephone-O-N-removebg-preview.png" id="img165-night" class="night-image" style="display: none;">
+        <div class="label">Telephone</div>
+    </div>
+
+    <!-- Game Blocks -->
+    <div class="image-block" id="image10" style="height: 8vh; top: 90%; left: 39%;">
+        <img src="/images/games/controller-D-removebg-preview.png" id="img10-day" class="day-image">
+        <img src="/images/games/controller-N-removebg-preview.png" id="img10-night" class="night-image" style="display: none;">
+        <div class="label">Games</div>
+    </div>
+
+    <div class="image-block" id="image11" style="height: 8vh; top: 78.5%; left: 39%;">
+        <img src="/images/games/controller-D-removebg-preview.png" id="img11-day" class="day-image">
+        <img src="/images/games/controller-N-removebg-preview.png" id="img11-night" class="night-image" style="display: none;">
+        <div class="label">Games</div>
+    </div>
+
+    <div class="image-block" id="image12" style="height: 5vh; top: 69.6%; left: 39%;">
+        <img src="/images/games/nintendo-D-removebg-preview.png" id="img12-day" class="day-image">
+        <img src="/images/games/nintendo-N-removebg-preview.png" id="img12-night" class="night-image" style="display: none;">
+        <div class="label">Games</div>
+    </div>
+
+    <div class="image-block" id="image14" style="height: 23.5vh; top: 77%; left: 48%;">
+        <img src="/images/cpu/cpu-D-removebg-preview.png" id="img14-day" class="day-image">
+        <img src="/images/cpu/cpu-N-removebg-preview.png" id="img14-night" class="night-image" style="display: none;">
+        <div class="label">Console</div>
+    </div>
+
+    <div class="image-block" id="image17" style="height: 40vh; top: 60%; left: 56%;">
+        <img src="/images/chair/chair-D-removebg-preview.png" id="img17-day" class="day-image">
+        <img src="/images/chair/chair-N-removebg-preview.png" id="img17-night" class="night-image" style="display: none;">
+        <div class="label">Chair</div>
+    </div>
+
+    <div class="image-block" id="image18" style="height: 21.5vh; top: 79%; left: 65.5%;">
+        <img src="/images/cpu/cpu-D.png" id="img18-day" class="day-image">
+        <img src="/images/cpu/cpu-N.png" id="img18-night" class="night-image" style="display: none;">
+        <div class="label">Cpu</div>
+    </div>
+
+    <div class="image-block" id="image19" style="height: 11vh; top: 64%; left: 67%;">
+        <img src="/images/mice/Mice-D-removebg-preview.png" id="img19-day" class="day-image">
+        <img src="/images/mice/Mice-N-removebg-preview.png" id="img19-night" class="night-image" style="display: none;">
+        <div class="label">Mice</div>
+    </div>
+
+    <!-- Video Player Block -->
+    <div class="image-block" id="image20" style="height: 14vh; top: 61%; left: 76.5%;">
+        <img src="/images/video-player/video_player-Close-D-removebg-preview.png" id="img20-day" class="day-image">
+        <img src="/images/video-player/video_player-Close-N-removebg-preview.png" id="img20-night" class="night-image" style="display: none;">
+        <div class="label">Video-player</div>
+    </div>
+
+    <div class="image-block" id="image201" style="height: 14vh; top: 61%; left: 76.5%;">
+        <img src="/images/video-player/video_player-Open-D-removebg-preview.png" id="img201-day" class="day-image">
+        <img src="/images/video-player/video_player-Open-N-removebg-preview.png" id="img201-night" class="night-image" style="display: none;">
+        <div class="label">Video-player</div>
+    </div>
+
+    <!-- Timeline Chart Block -->
+    <div class="image-block" id="image21" style="height: 18vh; top: 40%; left: 65%;">
+        <img src="/images/chart/ChatBoard-D-removebg-preview.png" id="img21-day" class="day-image">
+        <img src="/images/chart/ChatBoard-N-removebg-preview.png" id="img21-night" class="night-image" style="display: none;">
+        <div class="label">Timeline-Chart</div>
+    </div>
+
+    <div class="image-block" id="image22" style="height: 7vh; top: 91%; left: 74.2%;">
+        <img src="/images/folder/folder-D-removebg-preview.png" id="img22-day" class="day-image">
+        <img src="/images/folder/folder-N-removebg-preview.png" id="img22-night" class="night-image" style="display: none;">
+        <div class="label">Folder</div>
+    </div>
+
+    <!-- Cassette Blocks -->
+    <div class="image-block" id="image01" style="height: 7vh; top: 29.8%; left: 74.2%;">
+        <img src="/images/casets/caset1-D.png" id="img01-day" class="day-image">
+        <img src="/images/casets/caset1-N.png" id="img01-night" class="night-image" style="display: none;">
+        <div class="label">Caset</div>
+    </div>
+
+    <div class="image-block" id="image02" style="height: 7vh; top: 29.8%; left: 79%;">
+        <img src="/images/casets/caset2-D.png" id="img02-day" class="day-image">
+        <img src="/images/casets/caset2-N.png" id="img02-night" class="night-image" style="display: none;">
+        <div class="label">Caset</div>
+    </div>
+
+    <div class="image-block" id="image03" style="height: 7vh; top: 29.8%; left: 84%;">
+        <img src="/images/casets/caset3-D.png" id="img03-day" class="day-image">
+        <img src="/images/casets/caset3-N.png" id="img03-night" class="night-image" style="display: none;">
+        <div class="label">Caset</div>
+    </div>
+
+    <div class="image-block" id="image04" style="height: 7vh; top: 41%; left: 79%;">
+        <img src="/images/casets/caset4-D.png" id="img04-day" class="day-image">
+        <img src="/images/casets/caset4-N.png" id="img04-night" class="night-image" style="display: none;">
+        <div class="label">Caset</div>
+    </div>
+
+    <div class="image-block" id="image05" style="height: 7vh; top: 41%; left: 84%;">
+        <img src="/images/casets/caset5-D.png" id="img05-day" class="day-image">
+        <img src="/images/casets/caset5-N.png" id="img05-night" class="night-image" style="display: none;">
+        <div class="label">Caset</div>
+    </div>
+
+    <div class="image-block" id="image06" style="height: 7vh; top: 41%; left: 74.2%;">
+        <img src="/images/casets/caset6-D.png" id="img06-day" class="day-image">
+        <img src="/images/casets/caset6-N.png" id="img06-night" class="night-image" style="display: none;">
+        <div class="label">Caset</div>
+    </div>
+
+    <div class="image-block" id="image07" style="height: 7vh; top: 52.5%; left: 79%;">
+        <img src="/images/casets/caset7-D.png" id="img07-day" class="day-image">
+        <img src="/images/casets/caset7-N.png" id="img07-night" class="night-image" style="display: none;">
+        <div class="label">Caset</div>
+    </div>
+
+    <div class="image-block" id="image08" style="height: 7vh; top: 52.5%; left: 84%;">
+        <img src="/images/casets/caset8-D.png" id="img08-day" class="day-image">
+        <img src="/images/casets/caset8-N.png" id="img08-night" class="night-image" style="display: none;">
+        <div class="label">Caset</div>
+    </div>
+
+    <div class="image-block" id="image09" style="height: 7vh; top: 52.5%; left: 74.2%;">
+        <img src="/images/casets/caset9-D.png" id="img09-day" class="day-image">
+        <img src="/images/casets/caset9-N.png" id="img09-night" class="night-image" style="display: none;">
+        <div class="label">Caset</div>
+    </div>
+
+    <div class="image-block" id="image010" style="height: 7vh; top: 79.5%; left: 79%;">
+        <img src="/images/casets/caset10-D.png" id="img010-day" class="day-image">
+        <img src="/images/casets/caset10-N.png" id="img010-night" class="night-image" style="display: none;">
+        <div class="label">Caset</div>
+    </div>
+
+    <div class="image-block" id="image011" style="height: 7vh; top: 79.5%; left: 84%;">
+        <img src="/images/casets/caset11-D.png" id="img011-day" class="day-image">
+        <img src="/images/casets/caset11-N.png" id="img011-night" class="night-image" style="display: none;">
+        <div class="label">Caset</div>
+    </div>
+
+    <div class="image-block" id="image012" style="height: 7vh; top: 79.5%; left: 74.2%;">
+        <img src="/images/casets/caset12-D.png" id="img012-day" class="day-image">
+        <img src="/images/casets/caset12-N.png" id="img012-night" class="night-image" style="display: none;">
+        <div class="label">Caset</div>
+    </div>
+
+    <div class="image-block" id="image013" style="height: 7vh; top: 91%; left: 74.2%;">
+        <img src="/images/casets/caset13-D.png" id="img013-day" class="day-image">
+        <img src="/images/casets/caset13-N.png" id="img013-night" class="night-image" style="display: none;">
+        <div class="label">Caset</div>
+    </div>
+</div>
+
+<!-- Portrait Modal -->
+<div id="portrait-modal" onclick="closePortraitModal()">
+    <img id="portrait-full-image" src="" alt="Portrait">
+</div>
+
+<!-- Computer Modal -->
+<div id="computer-modal">
+    <img id="computer-full-image" src="" alt="Computer">
+    <!-- Folder Container (Only visible when computer modal is active) -->
+    <div class="folder-container">
+        <!-- Folder 1: Projects -->
+        <div style="position: absolute; top: 60%; left: 20%; cursor: pointer; pointer-events: auto; display: flex; flex-direction: column; align-items: center;" onclick="alert('Folder: Projects')">
+            <img src="/images/folder/folder-D-removebg-preview.png" style="height: 10vh;">
+            <div style="color: white; font-size: 16px; margin-top: 5px; text-align: center;">Portfolio-0</div>
+        </div>
+        <!-- Folder 2: Documents -->
+        <div style="position: absolute; top: 15%; left: 27%; cursor: pointer; pointer-events: auto; display: flex; flex-direction: column; align-items: center;" onclick="alert('Folder: Documents')">
+            <img src="/images/folder/folder-D-removebg-preview.png" style="height: 10vh;">
+            <div style="color: white; font-size: 16px; margin-top: 5px; text-align: center;">Portfolio-1</div>
+        </div>
+        <!-- Folder 3: Downloads -->
+        <div style="position: absolute; top: 45%; left: 27%; cursor: pointer; pointer-events: auto; display: flex; flex-direction: column; align-items: center;" onclick="alert('Folder: Downloads')">
+            <img src="/images/folder/folder-D-removebg-preview.png" style="height: 10vh;">
+            <div style="color: white; font-size: 16px; margin-top: 5px; text-align: center;">Portfolio-2</div>
+        </div>
+        <!-- Folder 4: Pictures -->
+        <div style="position: absolute; top: 30%; left: 27%; cursor: pointer; pointer-events: auto; display: flex; flex-direction: column; align-items: center;" onclick="alert('Folder: Pictures')">
+            <img src="/images/folder/folder-D-removebg-preview.png" style="height: 10vh;">
+            <div style="color: white; font-size: 16px; margin-top: 5px; text-align: center;">Portfolio-3</div>
+        </div>
+        <!-- Folder 5: Games -->
+        <div style="position: absolute; top: 60%; left: 27%; cursor: pointer; pointer-events: auto; display: flex; flex-direction: column; align-items: center;" onclick="alert('Folder: Pictures')">
+            <img src="/images/folder/folder-D-removebg-preview.png" style="height: 10vh;">
+            <div style="color: white; font-size: 16px; margin-top: 5px; text-align: center;">Portfolio-4</div>
+        </div>
+    </div>
+</div>
+
+<!-- Game Modal -->
+<div id="game-modal">
+    <div class="game-modal-content">
+        <button class="close-game-btn" id="close-game-btn">×</button>
+        <h2>Select a Game</h2>
+        <div class="game-selection">
+            <div class="game-option" data-game="snake">Snake and Apple</div>
+            <div class="game-option" data-game="race">Car Race</div>
+            <div class="game-option" data-game="maze">Maze Solve</div>
+        </div>
+        <div class="difficulty-selection" id="difficulty-selection">
+            <h3>Select Difficulty</h3>
+            <div class="difficulty-option" data-difficulty="easy">Easy</div>
+            <div class="difficulty-option" data-difficulty="medium">Medium</div>
+            <div class="difficulty-option" data-difficulty="hard">Hard</div>
+        </div>
+        <canvas id="game-canvas" width="500" height="400"></canvas>
+    </div>
+</div>
+
+<!-- Timeline Modal -->
+<div id="timeline-modal" class="modal">
+  <div class="modal-content">
+    <span class="close-btn">&times;</span>
+    <div class="modal-header">
+      <h2>Remark Timeline</h2>
+    </div>
+    <div class="timeline">
+      <div class="timeline-entry positive">
+        <div class="timeline-date">16 Oct</div>
+        <div class="timeline-marker positive"></div>
+        <div class="timeline-content">
+          <div class="timeline-type">Positive</div>
+          <div class="timeline-title">General Meeting</div>
+          <div class="timeline-meta">Given By Rachit | Management</div>
+        </div>
+      </div>
+      <div class="timeline-entry negative">
+        <div class="timeline-date">15 Oct</div>
+        <div class="timeline-marker negative"></div>
+        <div class="timeline-content">
+          <div class="timeline-type">Negative</div>
+          <div class="timeline-title">General Meeting</div>
+          <div class="timeline-meta">Given By Rachit | Management</div>
+        </div>
+      </div>
+      <div class="timeline-entry neutral">
+        <div class="timeline-date">14 Oct</div>
+        <div class="timeline-marker neutral"></div>
+        <div class="timeline-content">
+          <div class="timeline-type">Neutral</div>
+          <div class="timeline-title">General Meeting</div>
+          <div class="timeline-meta">Given By Rachit | Management</div>
+        </div>
+      </div>
+      <div class="timeline-entry positive">
+        <div class="timeline-date">13 Oct</div>
+        <div class="timeline-marker positive"></div>
+        <div class="timeline-content">
+          <div class="timeline-type">Positive</div>
+          <div class="timeline-title">General Meeting</div>
+          <div class="timeline-meta">Given By Rachit | Management</div>
+        </div>
+      </div>
+      <div class="timeline-entry positive">
+        <div class="timeline-date">12 Oct</div>
+        <div class="timeline-marker positive"></div>
+        <div class="timeline-content">
+          <div class="timeline-type">Positive</div>
+          <div class="timeline-title">General Meeting</div>
+          <div class="timeline-meta">Given By Rachit | Management</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Audio Elements -->
+<audio id="insert-sound" src="/sounds/insert.mp3" preload="auto"></audio>
+<audio id="eject-sound" src="/sounds/eject.mp3" preload="auto"></audio>
+<audio id="play-sound" src="/sounds/play.mp3" preload="auto"></audio>
+<audio id="pause-sound" src="/sounds/pause.mp3" preload="auto"></audio>
+<audio id="printer-sound" src="/sounds/printer.mp3" preload="auto"></audio>
+<audio id="telephone-sound" src="/sounds/telephone.mp3" preload="auto"></audio>
+<audio id="dustbin-sound" src="/sounds/trashcan.mp3" preload="auto"></audio>
+<audio id="windows-sound" src="/sounds/windows.mp3" preload="auto"></audio>
+
+<div id="video-overlay">
+    <video id="cassette-player" controls></video>
+</div>
+
+<script>
+// ================= GLOBAL =================
+let night = false;
+let activeCassette = null;
+let insertedCassette = null;
+let isDragging = false;
+let selectedGame = null;
+let selectedDifficulty = null;
+let gameInterval = null;
+let snake = [];
+let snakeDirection = "right";
+let food = {};
+let score = 0;
+let maze = [];
+let playerPosition = { x: 0, y: 0 };
+let carPosition = 0;
+let obstacles = [];
+let gameSpeed = 100;
+
+// ================= DOM =================
+const bg = document.getElementById("bg");
+const sliderRoom = document.getElementById("slider-room");
+const toggleRoomBtn = document.getElementById("toggle-room");
+
+const videoClosed = document.getElementById("image20");
+const videoOpen = document.getElementById("image201");
+const cassettePlayer = document.getElementById("cassette-player");
+const overlay = document.getElementById("video-overlay");
+
+// Portrait Modal Elements
+const portraitModal = document.getElementById("portrait-modal");
+const portraitFullImage = document.getElementById("portrait-full-image");
+
+// Computer Modal Elements
+const computerClosed = document.getElementById("image8");
+const computerModal = document.getElementById("computer-modal");
+const computerFullImage = document.getElementById("computer-full-image");
+
+// Game Modal Elements
+const gameModal = document.getElementById("game-modal");
+const gameCanvas = document.getElementById("game-canvas");
+const closeGameBtn = document.getElementById("close-game-btn");
+const gameOptions = document.querySelectorAll(".game-option");
+const difficultyOptions = document.querySelectorAll(".difficulty-option");
+const difficultySelection = document.getElementById("difficulty-selection");
+
+// Timeline Modal Elements
+const timelineModal = document.getElementById("timeline-modal");
+const timelineChart = document.getElementById("image21");
+const closeBtn = document.querySelector(".close-btn");
+
+// ================= SOUND EFFECTS =================
+const insertSound = document.getElementById("insert-sound");
+const ejectSound = document.getElementById("eject-sound");
+const playSound = document.getElementById("play-sound");
+const pauseSound = document.getElementById("pause-sound");
+const printerSound = document.getElementById("printer-sound");
+const telephoneSound = document.getElementById("telephone-sound");
+const dustbinSound = document.getElementById("dustbin-sound");
+const windowsSound = document.getElementById("windows-sound");
+
+// ================= EJECT BUTTON =================
+const ejectBtn = document.createElement("button");
+ejectBtn.innerHTML = "⏏";
+ejectBtn.style.cssText = `
+    position: absolute;
+    top: 25px;
+    right: 30px;
+    width: 60px;
+    height: 60px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(20, 20, 20, 0.8);
+    color: white;
+    font-size: 28px;
+    cursor: pointer;
+    z-index: 9999;
+    display: none;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+`;
+document.body.appendChild(ejectBtn);
+
+// ================= VIDEO PATHS =================
+const cassetteVideos = {
+    image01: "/images/casets/vidoes/caset1.mp4",
+    image02: "/images/casets/vidoes/caset2.mp4",
+    image03: "/images/casets/vidoes/caset3.mp4",
+    image04: "/images/casets/vidoes/caset4.mp4",
+    image05: "/images/casets/vidoes/caset5.mp4",
+    image06: "/images/casets/vidoes/caset6.mp4",
+    image07: "/images/casets/vidoes/caset7.mp4",
+    image08: "/images/casets/vidoes/caset8.mp4",
+    image09: "/images/casets/vidoes/caset9.mp4",
+    image010: "/images/casets/vidoes/caset10.mp4",
+    image011: "/images/casets/vidoes/caset11.mp4",
+    image012: "/images/casets/vidoes/caset12.mp4",
+    image013: "/images/casets/vidoes/caset13.mp4"
+};
+
+// ================= PORTRAIT MODAL FUNCTIONS =================
+function openPortraitModal() {
+    const portraitSrc = night
+        ? "/images/portrait/Portrait-N.png"
+        : "/images/portrait/Portrait-D.png";
+    portraitFullImage.src = portraitSrc;
+    portraitModal.classList.add("active");
+    document.body.style.overflow = "hidden";
+}
+
+function closePortraitModal() {
+    portraitModal.classList.remove("active");
+    document.body.style.overflow = "";
+}
+
+// Close modal when clicking outside the image
+portraitModal.addEventListener("click", (e) => {
+    if (e.target === portraitModal) {
+        closePortraitModal();
+    }
+});
+
+// ================= COMPUTER MODAL FUNCTIONS =================
+function openComputerModal() {
+    computerFullImage.src = night ? "/images/computer/screen-N.png" : "/images/computer/screen.png";
+    computerModal.classList.add("active");
+
+    if (windowsSound) {
+        windowsSound.currentTime = 0;
+        windowsSound.play().catch(console.log);
+    }
+}
+
+function closeComputerModal() {
+    computerModal.classList.remove("active");
+}
+
+if (computerClosed) {
+    computerClosed.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openComputerModal();
+    });
+}
+
+computerModal.addEventListener("click", (e) => {
+    if (e.target === computerModal) {
+        closeComputerModal();
+    }
+});
+
+// ================= GAME MODAL FUNCTIONS =================
+function openGameModal() {
+    gameModal.classList.add("active");
+    difficultySelection.style.display = "none";
+    gameCanvas.style.display = "none";
+}
+
+function closeGameModal() {
+    gameModal.classList.remove("active");
+    clearInterval(gameInterval);
+    resetGame();
+}
+
+function resetGame() {
+    snake = [];
+    food = {};
+    score = 0;
+    maze = [];
+    obstacles = [];
+    clearInterval(gameInterval);
+}
+
+closeGameBtn.addEventListener("click", closeGameModal);
+
+// Game selection
+gameOptions.forEach(option => {
+    option.addEventListener("click", () => {
+        selectedGame = option.getAttribute("data-game");
+        difficultySelection.style.display = "block";
+    });
+});
+
+// Difficulty selection
+difficultyOptions.forEach(option => {
+    option.addEventListener("click", () => {
+        selectedDifficulty = option.getAttribute("data-difficulty");
+        startGame(selectedGame, selectedDifficulty);
+    });
+});
+
+function startGame(game, difficulty) {
+    difficultySelection.style.display = "none";
+    gameCanvas.style.display = "block";
+
+    // Set game speed based on difficulty
+    switch (difficulty) {
+        case "easy":
+            gameSpeed = 150;
+            break;
+        case "medium":
+            gameSpeed = 100;
+            break;
+        case "hard":
+            gameSpeed = 50;
+            break;
+    }
+
+    // Initialize the selected game
+    switch (game) {
+        case "snake":
+            initSnakeGame();
+            break;
+        case "race":
+            initRaceGame();
+            break;
+        case "maze":
+            initMazeGame();
+            break;
+    }
+}
+
+// ================= SNAKE GAME =================
+function initSnakeGame() {
+    const ctx = gameCanvas.getContext("2d");
+    const gridSize = 20;
+    const tileCount = gameCanvas.width / gridSize;
+
+    // Initialize snake
+    snake = [
+        { x: 10, y: 10 }
+    ];
+
+    // Initialize food
+    food = {
+        x: Math.floor(Math.random() * tileCount),
+        y: Math.floor(Math.random() * tileCount)
+    };
+
+    // Game loop
+    gameInterval = setInterval(() => {
+        moveSnake();
+        drawSnake(ctx, gridSize);
+    }, gameSpeed);
+
+    // Keyboard controls
+    document.addEventListener("keydown", (e) => {
+        switch (e.key) {
+            case "ArrowUp":
+                if (snakeDirection !== "down") snakeDirection = "up";
+                break;
+            case "ArrowDown":
+                if (snakeDirection !== "up") snakeDirection = "down";
+                break;
+            case "ArrowLeft":
+                if (snakeDirection !== "right") snakeDirection = "left";
+                break;
+            case "ArrowRight":
+                if (snakeDirection !== "left") snakeDirection = "right";
+                break;
+        }
+    });
+}
+
+function moveSnake() {
+    const head = { x: snake[0].x, y: snake[0].y };
+
+    // Move head based on direction
+    switch (snakeDirection) {
+        case "up":
+            head.y--;
+            break;
+        case "down":
+            head.y++;
+            break;
+        case "left":
+            head.x--;
+            break;
+        case "right":
+            head.x++;
+            break;
+    }
+
+    // Check if snake ate food
+    if (head.x === food.x && head.y === food.y) {
+        // Generate new food
+        food = {
+            x: Math.floor(Math.random() * (gameCanvas.width / 20)),
+            y: Math.floor(Math.random() * (gameCanvas.height / 20))
+        };
+        score++;
+    } else {
+        // Remove tail
+        snake.pop();
+    }
+
+    // Add new head
+    snake.unshift(head);
+}
+
+function drawSnake(ctx, gridSize) {
+    // Clear canvas
+    ctx.fillStyle = "#111";
+    ctx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+    // Draw snake
+    ctx.fillStyle = "#4CAF50";
+    snake.forEach(segment => {
+        ctx.fillRect(segment.x * gridSize, segment.y * gridSize, gridSize, gridSize);
+    });
+
+    // Draw food
+    ctx.fillStyle = "#F44336";
+    ctx.fillRect(food.x * gridSize, food.y * gridSize, gridSize, gridSize);
+
+    // Draw score
+    ctx.fillStyle = "#fff";
+    ctx.font = "20px Arial";
+    ctx.fillText(`Score: ${score}`, 10, 20);
+}
+
+// ================= CAR RACE GAME =================
+function initRaceGame() {
+    const ctx = gameCanvas.getContext("2d");
+    carPosition = gameCanvas.height / 2;
+    obstacles = [];
+
+    // Generate obstacles
+    for (let i = 0; i < 5; i++) {
+        obstacles.push({
+            x: gameCanvas.width + Math.random() * 500,
+            y: Math.random() * (gameCanvas.height - 50)
+        });
+    }
+
+    // Game loop
+    gameInterval = setInterval(() => {
+        moveObstacles();
+        drawRaceGame(ctx);
+    }, gameSpeed);
+
+    // Keyboard controls
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowUp" && carPosition > 0) {
+            carPosition -= 20;
+        } else if (e.key === "ArrowDown" && carPosition < gameCanvas.height - 50) {
+            carPosition += 20;
+        }
+    });
+}
+
+function moveObstacles() {
+    obstacles.forEach(obstacle => {
+        obstacle.x -= 5;
+        if (obstacle.x < 0) {
+            obstacle.x = gameCanvas.width;
+            obstacle.y = Math.random() * (gameCanvas.height - 50);
+        }
+    });
+}
+
+function drawRaceGame(ctx) {
+    // Clear canvas
+    ctx.fillStyle = "#222";
+    ctx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+    // Draw road
+    ctx.fillStyle = "#444";
+    ctx.fillRect(100, 0, 300, gameCanvas.height);
+
+    // Draw car
+    ctx.fillStyle = "#4CAF50";
+    ctx.fillRect(150, carPosition, 50, 30);
+
+    // Draw obstacles
+    ctx.fillStyle = "#F44336";
+    obstacles.forEach(obstacle => {
+        ctx.fillRect(obstacle.x, obstacle.y, 30, 30);
+    });
+
+    // Draw score
+    ctx.fillStyle = "#fff";
+    ctx.font = "20px Arial";
+    ctx.fillText(`Score: ${score}`, 10, 20);
+}
+
+// ================= MAZE GAME =================
+function initMazeGame() {
+    const ctx = gameCanvas.getContext("2d");
+    const cellSize = 20;
+    const rows = gameCanvas.height / cellSize;
+    const cols = gameCanvas.width / cellSize;
+
+    // Initialize maze
+    maze = Array(rows).fill().map(() => Array(cols).fill(0));
+    playerPosition = { x: 0, y: 0 };
+
+    // Generate maze (simple walls)
+    for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < cols; j++) {
+            if (Math.random() < 0.2) {
+                maze[i][j] = 1; // 1 represents a wall
+            }
+        }
+    }
+
+    // Ensure start and end are open
+    maze[0][0] = 0;
+    maze[rows - 1][cols - 1] = 0;
+
+    // Game loop
+    gameInterval = setInterval(() => {
+        drawMazeGame(ctx, cellSize);
+    }, gameSpeed);
+
+    // Keyboard controls
+    document.addEventListener("keydown", (e) => {
+        const newX = playerPosition.x;
+        const newY = playerPosition.y;
+
+        switch (e.key) {
+            case "ArrowUp":
+                if (newY > 0 && maze[newY - 1][newX] === 0) playerPosition.y--;
+                break;
+            case "ArrowDown":
+                if (newY < rows - 1 && maze[newY + 1][newX] === 0) playerPosition.y++;
+                break;
+            case "ArrowLeft":
+                if (newX > 0 && maze[newY][newX - 1] === 0) playerPosition.x--;
+                break;
+            case "ArrowRight":
+                if (newX < cols - 1 && maze[newY][newX + 1] === 0) playerPosition.x++;
+                break;
+        }
+
+        // Check if player reached the end
+        if (playerPosition.x === cols - 1 && playerPosition.y === rows - 1) {
+            score++;
+            initMazeGame(); // Restart game
+        }
+    });
+}
+
+function drawMazeGame(ctx, cellSize) {
+    // Clear canvas
+    ctx.fillStyle = "#111";
+    ctx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+    // Draw maze
+    for (let i = 0; i < maze.length; i++) {
+        for (let j = 0; j < maze[i].length; j++) {
+            if (maze[i][j] === 1) {
+                ctx.fillStyle = "#444";
+                ctx.fillRect(j * cellSize, i * cellSize, cellSize, cellSize);
+            }
+        }
+    }
+
+    // Draw player
+    ctx.fillStyle = "#4CAF50";
+    ctx.fillRect(
+        playerPosition.x * cellSize,
+        playerPosition.y * cellSize,
+        cellSize,
+        cellSize
+    );
+
+    // Draw end point
+    ctx.fillStyle = "#F44336";
+    ctx.fillRect(
+        (maze[0].length - 1) * cellSize,
+        (maze.length - 1) * cellSize,
+        cellSize,
+        cellSize
+    );
+
+    // Draw score
+    ctx.fillStyle = "#fff";
+    ctx.font = "20px Arial";
+    ctx.fillText(`Score: ${score}`, 10, 20);
+}
+
+// ================= GAME CLICK HANDLERS =================
+const gameImages = [
+    document.getElementById("image10"),
+    document.getElementById("image11"),
+    document.getElementById("image12"),
+    document.getElementById("image14")
+];
+
+gameImages.forEach(image => {
+    if (image) {
+        image.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openGameModal();
+        });
+    }
+});
+
+// ================= DUSTBIN CLICK HANDLER =================
+const dustbinClosed = document.getElementById("image9");
+const dustbinOpen = document.getElementById("image95");
+
+function handleDustbinClick() {
+    if (dustbinSound) {
+        dustbinSound.currentTime = 0;
+        dustbinSound.play().catch(console.log);
+    }
+}
+
+if (dustbinClosed) {
+    dustbinClosed.addEventListener("click", (e) => {
+        e.stopPropagation();
+        handleDustbinClick();
+    });
+}
+
+if (dustbinOpen) {
+    dustbinOpen.addEventListener("click", (e) => {
+        e.stopPropagation();
+        handleDustbinClick();
+    });
+}
+
+// ================= PRINTER CLICK HANDLER =================
+const printerClosed = document.getElementById("image13printer");
+const printerOpen = document.getElementById("image135");
+
+function handlePrinterClick() {
+    if (printerSound) {
+        printerSound.currentTime = 0;
+        printerSound.play().catch(console.log);
+    }
+
+    const filePath = "/files/Atharv_Resume.pdf";
+    const link = document.createElement("a");
+    link.href = filePath;
+    link.download = "Atharv_Resume.pdf";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+if (printerClosed) {
+    printerClosed.addEventListener("click", (e) => {
+        e.stopPropagation();
+        handlePrinterClick();
+    });
+}
+
+if (printerOpen) {
+    printerOpen.addEventListener("click", (e) => {
+        e.stopPropagation();
+        handlePrinterClick();
+    });
+}
+
+// ================= TELEPHONE CLICK HANDLER =================
+const telephoneClosed = document.getElementById("image16");
+const telephoneOpen = document.getElementById("image165");
+
+function handleTelephoneClick() {
+    if (telephoneSound) {
+        telephoneSound.currentTime = 0;
+        telephoneSound.play().catch(console.log);
+    }
+}
+
+if (telephoneClosed) {
+    telephoneClosed.addEventListener("click", (e) => {
+        e.stopPropagation();
+        handleTelephoneClick();
+    });
+}
+
+if (telephoneOpen) {
+    telephoneOpen.addEventListener("click", (e) => {
+        e.stopPropagation();
+        handleTelephoneClick();
+    });
+}
+
+// ================= PLAY CASSETTE =================
+function insertCassette(cassette) {
+    if (insertedCassette) ejectCassette();
+
+    const src = cassetteVideos[cassette.id];
+    if (!src) return;
+
+    insertedCassette = cassette;
+    activeCassette = cassette.id;
+
+    cassette.style.display = "none";
+
+    videoClosed.style.display = "none";
+    videoOpen.style.display = "block";
+
+    cassettePlayer.src = src;
+    overlay.classList.add("active");
+    ejectBtn.style.display = "block";
+
+    if (insertSound) {
+        insertSound.currentTime = 0;
+        insertSound.play().catch(console.log);
+    }
+
+    cassettePlayer.load();
+    cassettePlayer.play().catch(console.log);
+
+    cassettePlayer.addEventListener("play", () => {
+        if (playSound) {
+            playSound.currentTime = 0;
+            playSound.play().catch(console.log);
+        }
+    }, { once: true });
+}
+
+// ================= EJECT CASSETTE =================
+function ejectCassette() {
+    if (!insertedCassette) return;
+
+    cassettePlayer.pause();
+
+    if (pauseSound) {
+        pauseSound.currentTime = 0;
+        pauseSound.play().catch(console.log);
+    }
+
+    cassettePlayer.currentTime = 0;
+    cassettePlayer.src = "";
+
+    overlay.classList.remove("active");
+    ejectBtn.style.display = "none";
+
+    videoClosed.style.display = "block";
+    videoOpen.style.display = "none";
+
+    insertedCassette.style.display = "block";
+    insertedCassette.style.left = insertedCassette.dataset.originalLeft;
+    insertedCassette.style.top = insertedCassette.dataset.originalTop;
+
+    if (ejectSound) {
+        ejectSound.currentTime = 0;
+        ejectSound.play().catch(console.log);
+    }
+
+    insertedCassette = null;
+    activeCassette = null;
+}
+
+ejectBtn.addEventListener("click", ejectCassette);
+
+// ================= ROOM TOGGLE =================
+function toggleRoom() {
+    night = !night;
+
+    bg.style.backgroundImage = night
+        ? "url('/images/room/Room-N.jpeg')"
+        : "url('/images/room/Room-D.jpeg')";
+
+    sliderRoom.style.transform = night ? "translateX(45px)" : "translateX(0)";
+    sliderRoom.innerHTML = night ? "🌙" : "☀️";
+    toggleRoomBtn.style.background = night ? "#111" : "#333";
+
+    document.querySelectorAll(".day-image").forEach(img => {
+        img.style.display = night ? "none" : "block";
+    });
+
+    document.querySelectorAll(".night-image").forEach(img => {
+        img.style.display = night ? "block" : "none";
+    });
+
+    // Update the computer image in the modal if it's open
+    if (computerModal.classList.contains("active")) {
+        computerFullImage.src = night ? "/images/computer/screen-N.png" : "/images/computer/screen.png";
+    }
+}
+
+// ================= OBJECT HOVER SWAP =================
+function setupHover(closedId, openId) {
+    const closed = document.getElementById(closedId);
+    const open = document.getElementById(openId);
+
+    if (!closed || !open) return;
+
+    open.style.display = "none";
+
+    closed.addEventListener("mouseenter", () => {
+        if (!insertedCassette) {
+            closed.style.display = "none";
+            open.style.display = "block";
+        }
+    });
+
+    open.addEventListener("mouseleave", () => {
+        if (!insertedCassette) {
+            open.style.display = "none";
+            closed.style.display = "block";
+        }
+    });
+}
+
+// Initialize hover swaps
+setupHover("image9", "image95");    // Dustbin
+setupHover("image16", "image165");  // Telephone
+setupHover("image13printer", "image135"); // Printer
+
+// ================= DRAG =================
+const cassetteIds = [
+    "image01", "image02", "image03", "image04", "image05",
+    "image06", "image07", "image08", "image09",
+    "image010", "image011", "image012", "image013"
+];
+
+cassetteIds.forEach(id => {
+    const cassette = document.getElementById(id);
+    if (!cassette) return;
+
+    cassette.dataset.originalLeft = cassette.style.left;
+    cassette.dataset.originalTop = cassette.style.top;
+
+    cassette.style.cursor = "grab";
+
+    cassette.addEventListener("mousedown", e => {
+        if (insertedCassette === cassette) return;
+
+        e.preventDefault();
+        isDragging = true;
+
+        const rect = cassette.getBoundingClientRect();
+        const offsetX = e.clientX - rect.left;
+        const offsetY = e.clientY - rect.top;
+
+        cassette.style.zIndex = "9999";
+        cassette.style.cursor = "grabbing";
+
+        function drag(e) {
+            cassette.style.left = `${e.clientX - offsetX}px`;
+            cassette.style.top = `${e.clientY - offsetY}px`;
+        }
+
+        function stopDrag() {
+            isDragging = false;
+            cassette.style.cursor = "grab";
+
+            if (isDroppedInPlayer(cassette)) {
+                insertCassette(cassette);
+            } else {
+                cassette.style.left = cassette.dataset.originalLeft;
+                cassette.style.top = cassette.dataset.originalTop;
+            }
+
+            document.removeEventListener("mousemove", drag);
+            document.removeEventListener("mouseup", stopDrag);
+        }
+
+        document.addEventListener("mousemove", drag);
+        document.addEventListener("mouseup", stopDrag);
+    });
+});
+
+// ================= DETECT DROP =================
+function isDroppedInPlayer(cassette) {
+    const c = cassette.getBoundingClientRect();
+    const p = videoClosed.getBoundingClientRect();
+
+    return (
+        c.left < p.right &&
+        c.right > p.left &&
+        c.top < p.bottom &&
+        c.bottom > p.top
+    );
+}
+
+// ================= OVERLAY CLICK HANDLING =================
+overlay.addEventListener("click", e => {
+    if (e.target === overlay) {
+        ejectCassette();
+    }
+});
+
+// ================= TIMELINE MODAL HANDLING =================
+timelineChart.addEventListener("click", (e) => {
+  e.stopPropagation();
+  timelineModal.style.display = "block";
+});
+
+closeBtn.addEventListener("click", () => {
+  timelineModal.style.display = "none";
+});
+
+window.addEventListener("click", (e) => {
+  if (e.target === timelineModal) {
+    timelineModal.style.display = "none";
+  }
+});
+
+// ================= RESPONSIVE DESIGN =================
+window.addEventListener("resize", () => {
+    document.querySelectorAll(".image-block").forEach(block => {
+        const h = parseFloat(block.style.height);
+        if (!isNaN(h)) {
+            block.style.height = `${h}vh`;
+        }
+    });
+});
+</script>
+</body>
+</html>

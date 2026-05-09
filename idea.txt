@@ -1,0 +1,11 @@
+computer:- the computer will contain a wallpaper that wallpaper screen will contain folders named/imaged with that project titles and files that will run it like the readme file and images of th project
+
+games:- 3 different games with different gaming levels will be there
+
+books:- books will have the published papers and certificates
+
+boxes:-
+
+chair:-
+
+cpu:- 
